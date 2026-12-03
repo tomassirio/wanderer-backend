@@ -49,17 +49,10 @@
 
 ⚙️  Configuration:
 
-  Google Maps API: {{ if .Values.application.googleMaps.apiKey }}✅ Configured{{ else }}⚠️  Not configured{{ end }}
+  Google Maps API: GOOGLE_MAPS_API_KEY in Secret {{ .Chart.Name }}{{ .Values.environment.suffix }}-env (turing-pi-server)
   Thumbnail Generation: {{ if .Values.application.thumbnail.enabled }}✅ Enabled{{ else }}❌ Disabled{{ end }}
   Database: {{ .Values.application.database.url }}
 
-{{- if not .Values.application.googleMaps.apiKey }}
-⚠️  WARNING: Google Maps API key is not configured!
-   Thumbnails will not be generated without a valid API key.
-   
-   To update:
-     helm upgrade {{ .Release.Name }} . --set application.googleMaps.apiKey=YOUR_API_KEY
-{{- end }}
 
 {{- if .Values.thumbnail.storage.hostPath }}
 📁 HostPath Storage:

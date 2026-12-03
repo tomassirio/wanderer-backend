@@ -33,14 +33,12 @@ application:
 
   # JWT Configuration
   jwt:
-    secret: "0123456789ABCDEF0123456789ABCDEF"
     expirationMs: 900000
   
   # Database Configuration
   database:
     url: "jdbc:postgresql://postgres:5432/wanderer_auth_db"
     username: "wanderer_auth"
-    password: "password"
     driverClassName: "org.postgresql.Driver"
   
   # Liquibase
@@ -89,7 +87,6 @@ application:
     host: "smtp-relay.brevo.com"
     port: 587
     username: "a39a49001@smtp-brevo.com"
-    password: ""  # Set via GitHub secret EMAIL_PASSWORD
     from: "wanderer@tomassir.io"
     fromName: "Wanderer"
     baseUrl: "http://localhost:3000"
@@ -100,7 +97,6 @@ application:
   sso:
     google:
       clientId: ""      # Set via GitHub variable GOOGLE_CLIENT_ID (startup fails if empty)
-      clientSecret: ""  # Set via GitHub secret GOOGLE_CLIENT_SECRET
     allowedReturnUris: "https://wanderer.localwanderer-dev.com/auth/sso-callback,wanderer://auth/sso-callback"
     loginCodeTtl: "60s"
   session:

@@ -29,22 +29,14 @@ spec:
         - containerPort: {{ .Values.service.targetPort }}
           name: postgres
           protocol: TCP
+        envFrom:
+        - secretRef:   # POSTGRES_PASSWORD, and DB_PASSWORD / DB_AUTH_PASSWORD for init.sh: turing-pi-server (sops)
+            name: postgres{{ .Values.environment.suffix }}-env
         env:
         - name: POSTGRES_USER
-          valueFrom:
-            secretKeyRef:
-              name: postgres{{ .Values.environment.suffix }}-secret
-              key: POSTGRES_USER
-        - name: POSTGRES_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: postgres{{ .Values.environment.suffix }}-secret
-              key: POSTGRES_PASSWORD
+          value: {{ .Values.postgres.user | quote }}
         - name: POSTGRES_DB
-          valueFrom:
-            secretKeyRef:
-              name: postgres{{ .Values.environment.suffix }}-secret
-              key: POSTGRES_DB
+          value: postgres
         - name: PGDATA
           value: /var/lib/postgresql/data/pgdata
         resources:
@@ -67,6 +59,7 @@ spec:
       - name: init-script
         configMap:
           name: postgres{{ .Values.environment.suffix }}-init
+          defaultMode: 0755
 {{- if not .Values.persistence.enabled }}
       - name: postgres-storage
         emptyDir: {}

@@ -20,12 +20,12 @@
 | Where | Name | Value |
 |---|---|---|
 | GitHub variable | `GOOGLE_CLIENT_ID` | web client id |
-| GitHub secret | `GOOGLE_CLIENT_SECRET` | web client secret |
+| turing-pi-server (sops), Secret `wanderer-auth<suffix>-env` | `GOOGLE_CLIENT_SECRET` | web client secret |
 | GitHub variable | `SSO_ALLOWED_RETURN_URIS` | comma-separated, exact match, first = fallback |
 
 Startup fails if the client id is empty. Set the variables before deploying.
 
-In the deployed pod, `GOOGLE_CLIENT_SECRET` (along with `JWT_SECRET`, `DB_PASSWORD`, `EMAIL_PASSWORD`) is delivered via the `wanderer-auth<suffix>-secrets` Kubernetes `Secret` and injected as an env var — it is never written into the `ConfigMap`.
+In the deployed pod, `GOOGLE_CLIENT_SECRET` (along with `JWT_SECRET`, `DB_PASSWORD`, `EMAIL_PASSWORD`) is delivered via the `wanderer-auth<suffix>-env` Kubernetes `Secret` (made by turing-pi-server's cluster-secrets chart from sops, `apps.wanderer` in config/secrets/secrets.yaml) and injected as an env var — it is never written into the `ConfigMap`.
 
 ## Adding a provider
 1. `spring.security.oauth2.client.registration.<id>.*` (+ `provider.<id>.*` if not built into Spring).
