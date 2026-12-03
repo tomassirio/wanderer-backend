@@ -14,6 +14,8 @@ spec:
     metadata:
       labels:
         app: {{ .Chart.Name }}{{ .Values.environment.suffix }}
+      annotations:
+        checksum/secrets: {{ dig "metadata" "resourceVersion" "" (lookup "v1" "Secret" .Release.Namespace (printf "%s%s-env" .Chart.Name .Values.environment.suffix)) | quote }}  # a rotated secret restarts it
     spec:
       containers:
       - name: {{ .Chart.Name }}
@@ -29,6 +31,9 @@ spec:
         - name: config
           mountPath: /app/config
           readOnly: true
+        envFrom:
+        - secretRef:   # JWT_SECRET, DB_PASSWORD: turing-pi-server (sops)
+            name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-env
         env:
         - name: SPRING_CONFIG_LOCATION
           value: "file:/app/config/application.properties"

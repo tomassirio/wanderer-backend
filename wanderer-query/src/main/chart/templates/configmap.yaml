@@ -15,7 +15,7 @@ data:
     # CORS Configuration
     app.cors.allowed-origins={{ .Values.application.cors.allowedOrigins }}
 
-    jwt.secret={{ .Values.application.jwt.secret }}
+    jwt.secret=${JWT_SECRET}
 
     # Logging
     logging.level.com.tomassirio.wanderer.command={{ .Values.application.logging.level.command }}
@@ -31,7 +31,7 @@ data:
     # TODO: Change back to spring.datasource.* after rebuilding Docker images with updated code
     db.url={{ .Values.application.database.url }}
     db.username={{ .Values.application.database.username }}
-    db.password={{ .Values.application.database.password }}
+    db.password=${DB_PASSWORD}
     db.driver-class-name={{ .Values.application.database.driverClassName }}
 
     # JPA and Hibernate

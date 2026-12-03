@@ -27,30 +27,7 @@ on:
       KUBECONFIG_CONTENT:
         description: 'Base64 encoded kubeconfig file'
         required: true
-      DB_PASSWORD:
-        description: 'Password for wanderer database user'
-        required: true
-      DB_AUTH_PASSWORD:
-        description: 'Password for wanderer_auth database user'
-        required: true
-      POSTGRES_PASSWORD:
-        description: 'PostgreSQL superuser password'
-        required: true
-      JWT_SECRET:
-        description: 'JWT signing secret'
-        required: true
-      GOOGLE_MAPS_API_KEY:
-        description: 'Google Maps API key for distance calculation'
-        required: false
-      EMAIL_PASSWORD:
-        description: 'SMTP password for Brevo email service'
-        required: false
-      GOOGLE_CLIENT_SECRET:
-        description: 'Google OAuth client secret for SSO (wanderer-auth)'
-        required: false
-      RELEASE_CI_TOKEN:
-        description: 'Shared secret CI sends as X-Release-Token to create release-notes drafts (wanderer-command)'
-        required: false
+      # The apps' secrets are Secrets in the cluster (turing-pi-server, sops), not inputs.
 
 env:
   ENV_SUFFIX: ${{ inputs.environment == 'dev' && '-dev' || '' }}
@@ -101,9 +78,6 @@ jobs:
             --create-namespace \
             --set environment.name="${{ inputs.environment }}" \
             --set environment.suffix="${{ env.ENV_SUFFIX }}" \
-            --set postgres.password="${{ secrets.POSTGRES_PASSWORD }}" \
-            --set postgres.userPassword="${{ secrets.DB_PASSWORD }}" \
-            --set postgres.authPassword="${{ secrets.DB_AUTH_PASSWORD }}" \
             --set persistence.existingClaim="$PVC_NAME" \
             --wait --timeout 5m
           
@@ -119,20 +93,15 @@ jobs:
       matrix:
         service: ${{ fromJSON(inputs.service == '' && '["wanderer-auth","wanderer-command","wanderer-query"]' || format('["{0}"]', inputs.service)) }}
     env:
-      # Each service only gets its own secrets.
+      # Secrets come from each service's Secret <service><suffix>-env (turing-pi-server, sops).
       PUBLIC_URL: ${{ vars.PUBLIC_URL }}
-      JWT_SECRET: ${{ secrets.JWT_SECRET }}
-      DB_PASSWORD: ${{ matrix.service == 'wanderer-auth' && secrets.DB_AUTH_PASSWORD || secrets.DB_PASSWORD }}
-      EMAIL_SMTP_PWD: ${{ matrix.service == 'wanderer-auth' && secrets.EMAIL_PASSWORD || '' }}
-      GOOGLE_CLIENT_SECRET: ${{ matrix.service == 'wanderer-auth' && secrets.GOOGLE_CLIENT_SECRET || '' }}
+      THUMBNAILS: ${{ vars.THUMBNAILS }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       SSO_ALLOWED_RETURN_URIS: ${{ vars.SSO_ALLOWED_RETURN_URIS }}
       BOOTSTRAP_ADMIN_USERNAME: ${{ vars.BOOTSTRAP_ADMIN_USERNAME }}
       BOOTSTRAP_ADMIN_ENABLED: ${{ vars.BOOTSTRAP_ADMIN_ENABLED }}
       EMAIL_ENABLED: ${{ vars.EMAIL_ENABLED }}
       EMAIL_BASE_URL: ${{ vars.EMAIL_BASE_URL }}
-      GOOGLE_MAPS_API_KEY: ${{ matrix.service == 'wanderer-command' && secrets.GOOGLE_MAPS_API_KEY || '' }}
-      RELEASE_CI_TOKEN: ${{ matrix.service == 'wanderer-command' && secrets.RELEASE_CI_TOKEN || '' }}
 
     steps:
       - name: Checkout code

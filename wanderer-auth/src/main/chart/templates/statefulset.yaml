@@ -16,7 +16,7 @@ spec:
         app: {{ .Chart.Name }}{{ .Values.environment.suffix }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secrets: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secrets: {{ dig "metadata" "resourceVersion" "" (lookup "v1" "Secret" .Release.Namespace (printf "%s%s-env" .Chart.Name .Values.environment.suffix)) | quote }}  # a rotated secret restarts it
     spec:
       containers:
       - name: {{ .Chart.Name }}
@@ -38,22 +38,22 @@ spec:
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-secrets
+              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-env
               key: JWT_SECRET
         - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-secrets
+              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-env
               key: DB_PASSWORD
         - name: EMAIL_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-secrets
+              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-env
               key: EMAIL_PASSWORD
         - name: GOOGLE_CLIENT_SECRET
           valueFrom:
             secretKeyRef:
-              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-secrets
+              name: {{ .Chart.Name }}{{ .Values.environment.suffix }}-env
               key: GOOGLE_CLIENT_SECRET
       volumes:
       - name: config

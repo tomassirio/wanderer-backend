@@ -18,19 +18,17 @@ resources:
 
 # PostgreSQL Configuration
 postgres:
-  # Master user credentials
+  # Master user; the passwords (POSTGRES_PASSWORD, DB_PASSWORD, DB_AUTH_PASSWORD) are in Secret postgres{suffix}-env,
+  # made by turing-pi-server's cluster-secrets chart from sops.
   user: postgres
-  password: postgres
   
   # Database for command and query services (shared)
   database: wanderer_db
   username: wanderer
-  userPassword: password
   
   # Database for auth service (separate)
   authDatabase: wanderer_auth_db
   authUsername: wanderer_auth
-  authPassword: password
 
 # Redis Configuration
 redis:

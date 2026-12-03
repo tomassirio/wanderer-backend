@@ -3,8 +3,8 @@
 # .github/workflows/helm-deploy.yml, so each service deploys (and fails) on its own.
 #
 # Usage: deploy-service.sh SERVICE
-# Env: ENVIRONMENT, IMAGE_TAG, NAMESPACE, ENV_SUFFIX, PUBLIC_URL, JWT_SECRET, DB_PASSWORD,
-#      plus the optional per-service values read below.
+# Env: ENVIRONMENT, IMAGE_TAG, NAMESPACE, ENV_SUFFIX, PUBLIC_URL, plus the optional per-service values read below.
+# Secrets come from each service's Secret <service><suffix>-env (turing-pi-server, sops), never from here.
 set -euo pipefail
 
 SERVICE=$1
@@ -14,7 +14,6 @@ case "$SERVICE" in
   wanderer-query) PORT=8082 DB=wanderer_db ;;
   *) echo "::error::Unknown service: $SERVICE"; exit 1 ;;
 esac
-EMAIL_SMTP_PWD=${EMAIL_SMTP_PWD:-}
 DB_URL="jdbc:postgresql://postgres${ENV_SUFFIX}:5432/$DB"
 
 # Chart.yaml version
@@ -66,8 +65,6 @@ HELM_ARGS=(
   "--set" "resources.requests.memory=$MEMORY_REQUEST"
   "--set" "application.logging.level.root=$LOG_LEVEL_ROOT"
   "--set" "application.logging.level.${SERVICE#wanderer-}=$LOG_LEVEL_APP"
-  "--set" "application.jwt.secret=$JWT_SECRET"
-  "--set" "application.database.password=$DB_PASSWORD"
   "--set" "application.database.url=$DB_URL"
   # Escape commas for Helm --set
   "--set" "application.cors.allowedOrigins=${CORS_ORIGINS//,/\\,}"
@@ -87,34 +84,23 @@ case "$SERVICE" in
     if [ -n "${BOOTSTRAP_ADMIN_ENABLED:-}" ]; then
       HELM_ARGS+=("--set" "application.bootstrap.adminEnabled=$BOOTSTRAP_ADMIN_ENABLED")
     fi
-    # Email configuration from GitHub environment variables and secrets
+    # Email configuration from GitHub environment variables (the password is in the Secret)
     if [ -n "${EMAIL_ENABLED:-}" ]; then
       HELM_ARGS+=("--set" "application.email.enabled=$EMAIL_ENABLED")
     fi
-    # Logs the length only, never the value
-    echo "EMAIL_PASSWORD length: ${#EMAIL_SMTP_PWD}"
-    if [ -z "${EMAIL_SMTP_PWD:-}" ]; then
-      echo "::warning::EMAIL_PASSWORD secret is empty — email authentication will fail"
-    fi
-    HELM_ARGS+=("--set-string" "application.email.password=${EMAIL_SMTP_PWD:-}")
     if [ -n "${EMAIL_BASE_URL:-}" ]; then
       HELM_ARGS+=("--set" "application.email.baseUrl=$EMAIL_BASE_URL")
     fi
-    # SSO (Google) from GitHub environment variables and secrets
-    HELM_ARGS+=(
-      "--set-string" "application.sso.google.clientId=${GOOGLE_CLIENT_ID:-}"
-      "--set-string" "application.sso.google.clientSecret=${GOOGLE_CLIENT_SECRET:-}"
-    )
+    # SSO (Google) client id from GitHub environment variables (the secret is in the Secret)
+    HELM_ARGS+=("--set-string" "application.sso.google.clientId=${GOOGLE_CLIENT_ID:-}")
     if [ -n "${SSO_ALLOWED_RETURN_URIS:-}" ]; then
       HELM_ARGS+=("--set-string" "application.sso.allowedReturnUris=${SSO_ALLOWED_RETURN_URIS//,/\\,}")
     fi
     ;;
   wanderer-command)
-    if [ -n "${RELEASE_CI_TOKEN:-}" ]; then
-      HELM_ARGS+=("--set-string" "application.release.ciToken=$RELEASE_CI_TOKEN")
-    fi
-    if [ -n "${GOOGLE_MAPS_API_KEY:-}" ]; then
-      HELM_ARGS+=("--set" "application.googleMaps.apiKey=$GOOGLE_MAPS_API_KEY")
+    # GOOGLE_MAPS_API_KEY and RELEASE_CI_TOKEN are in the Secret; thumbnails need the Maps key, so they follow
+    # THUMBNAILS (a GitHub variable, on unless "false").
+    if [ "${THUMBNAILS:-true}" != "false" ]; then
       # Thumbnails are served from PUBLIC_URL (set per environment in GitHub)
       if [ "$ENVIRONMENT" == "dev" ]; then
         THUMBNAIL_STORAGE_SIZE="5Gi" THUMBNAIL_NGINX_REPLICAS="1"

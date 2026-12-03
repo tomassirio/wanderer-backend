@@ -87,21 +87,10 @@ All email properties can be configured via environment variables:
 | `app.email.auth` | `EMAIL_AUTH` | `true` | No |
 | `app.email.start-tls` | `EMAIL_START_TLS` | `true` | No |
 
-### GitHub Secrets Configuration
+### Production secret
 
-For production deployments via GitHub Actions, configure the SMTP password as a secret:
-
-1. Go to your repository **Settings** → **Secrets and variables** → **Actions**
-2. Add a new repository secret named `EMAIL_PASSWORD`
-3. Set the value to your Brevo SMTP key
-4. Reference it in your GitHub Actions workflow:
-
-```yaml
-# .github/workflows/deploy.yml
-env:
-  EMAIL_ENABLED: true
-  EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-```
+The SMTP password is `EMAIL_PASSWORD` in Secret `wanderer-auth<suffix>-env`, kept in turing-pi-server with sops
+(`apps.wanderer` in config/secrets/secrets.yaml) and applied by its cluster-secrets chart. The deploy passes no secrets.
 
 ### Example Docker Configuration
 

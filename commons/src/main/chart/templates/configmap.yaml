@@ -5,41 +5,43 @@ metadata:
   labels:
     app: postgres{{ .Values.environment.suffix }}
 data:
-  init.sql: |
+  # Runs once, on an empty data directory. The users' passwords come from the Secret (DB_PASSWORD, DB_AUTH_PASSWORD
+  # env vars), so none is written here.
+  init.sh: |
+    #!/bin/bash
+    set -e
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+      -v userpw="$DB_PASSWORD" -v authpw="$DB_AUTH_PASSWORD" <<'SQL'
     -- Create databases (if not exists)
     SELECT 'CREATE DATABASE {{ .Values.postgres.database }}'
     WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{{ .Values.postgres.database }}')
     \gexec
-    
+
     SELECT 'CREATE DATABASE {{ .Values.postgres.authDatabase }}'
     WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{{ .Values.postgres.authDatabase }}')
     \gexec
-    
+
     -- Create users (if not exists)
-    DO
-    $$
-    BEGIN
-      IF NOT EXISTS (SELECT FROM pg_user WHERE usename = '{{ .Values.postgres.username }}') THEN
-        CREATE USER {{ .Values.postgres.username }} WITH PASSWORD '{{ .Values.postgres.userPassword }}';
-      END IF;
-      
-      IF NOT EXISTS (SELECT FROM pg_user WHERE usename = '{{ .Values.postgres.authUsername }}') THEN
-        CREATE USER {{ .Values.postgres.authUsername }} WITH PASSWORD '{{ .Values.postgres.authPassword }}';
-      END IF;
-    END
-    $$;
-    
+    SELECT format('CREATE USER %I WITH PASSWORD %L', '{{ .Values.postgres.username }}', :'userpw')
+    WHERE NOT EXISTS (SELECT FROM pg_user WHERE usename = '{{ .Values.postgres.username }}')
+    \gexec
+
+    SELECT format('CREATE USER %I WITH PASSWORD %L', '{{ .Values.postgres.authUsername }}', :'authpw')
+    WHERE NOT EXISTS (SELECT FROM pg_user WHERE usename = '{{ .Values.postgres.authUsername }}')
+    \gexec
+
     -- Grant privileges for wanderer_db (shared by command and query)
     GRANT ALL PRIVILEGES ON DATABASE {{ .Values.postgres.database }} TO {{ .Values.postgres.username }};
-    
+
     \c {{ .Values.postgres.database }}
     GRANT ALL ON SCHEMA public TO {{ .Values.postgres.username }};
     ALTER DATABASE {{ .Values.postgres.database }} OWNER TO {{ .Values.postgres.username }};
-    
+
     -- Grant privileges for wanderer_auth_db
     \c postgres
     GRANT ALL PRIVILEGES ON DATABASE {{ .Values.postgres.authDatabase }} TO {{ .Values.postgres.authUsername }};
-    
+
     \c {{ .Values.postgres.authDatabase }}
     GRANT ALL ON SCHEMA public TO {{ .Values.postgres.authUsername }};
     ALTER DATABASE {{ .Values.postgres.authDatabase }} OWNER TO {{ .Values.postgres.authUsername }};
+    SQL

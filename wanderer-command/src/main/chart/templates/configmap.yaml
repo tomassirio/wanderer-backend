@@ -16,7 +16,7 @@ data:
     # CORS Configuration
     app.cors.allowed-origins={{ .Values.application.cors.allowedOrigins }}
 
-    jwt.secret={{ .Values.application.jwt.secret }}
+    jwt.secret=${JWT_SECRET}
 
     # Logging
     logging.level.com.tomassirio.wanderer.command={{ .Values.application.logging.level.command }}
@@ -32,7 +32,7 @@ data:
     # TODO: Change back to spring.datasource.* after rebuilding Docker images with updated code
     db.url={{ .Values.application.database.url }}
     db.username={{ .Values.application.database.username }}
-    db.password={{ .Values.application.database.password }}
+    db.password=${DB_PASSWORD}
     db.driver-class-name={{ .Values.application.database.driverClassName }}
 
     # JPA and Hibernate
@@ -52,7 +52,7 @@ data:
     app.security.jti-validation.enabled={{ .Values.application.security.jtiValidation.enabled }}
 
     # Google Maps Configuration
-    google.maps.api-key={{ .Values.application.googleMaps.apiKey }}
+    google.maps.api-key=${GOOGLE_MAPS_API_KEY:}
     google.maps.enabled={{ .Values.application.googleMaps.enabled }}
 
     # Thumbnail Storage Configuration
@@ -71,4 +71,4 @@ data:
     spring.cloud.compatibility-verifier.enabled={{ .Values.application.springCloud.compatibilityVerifierEnabled }}
 
     # Release notes CI token (empty = draft endpoint rejects every call)
-    release.ci.token={{ .Values.application.release.ciToken }}
+    release.ci.token=${RELEASE_CI_TOKEN:}
